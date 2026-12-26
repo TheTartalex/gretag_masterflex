@@ -1,6 +1,6 @@
 # Stato del progetto
 
-**Aggiornato al 22 novembre 2026.** Questo è il documento da aggiornare a
+**Aggiornato al 26 dicembre 2026.** Questo è il documento da aggiornare a
 fine di ogni sessione di lavoro: stato, problemi aperti e prossimi passi
 stanno qui, e solo qui. Cosa è cambiato e quando sta nel
 [CHANGELOG](../CHANGELOG.md); il perché delle scelte in
@@ -54,8 +54,12 @@ stanno qui, e solo qui. Cosa è cambiato e quando sta nel
    programma dopo un riavvio del PC.
 5. **Colonne difettose del sensore**: sull'etichetta del carrello sono
    scritte a mano (357, 1356, 1829, 1338, 1747 e una o due illeggibili).
-   Da trascrivere da una foto nitida e confrontare con
-   `get_image_column_defects` dell'SDK.
+   Dal 26/12 filmscan le cerca da solo su ogni rullo (`colonne.py`: stesso
+   punto in tutti i fotogrammi, larghe al più 3 pixel) e le corregge prima
+   dell'allineamento e del Digital ICE; il diario del rullo dice quali ha
+   trovato. **Da fare**: `MASTERFLEX.bat` → 4 → 6 sui grezzi dei rulli già
+   letti, che le confronta con l'etichetta. Se l'etichetta le ha e il
+   collaudo no, l'SDK le nasconde già da solo.
 6. **Elaboratori in rete**: pronti, ma sulla riserva sono spenti
    (`elaboratori_rete: false`); da accendere dal pannello Macchina e provare
    con i PC veri.
@@ -81,7 +85,11 @@ stanno qui, e solo qui. Cosa è cambiato e quando sta nel
 1. Risaldare C8, riaccendere, fare la prova del problema 1.
 2. Collaudo dell'infrarosso e scelta del motore di Digital ICE.
 3. Collaudo del DX con una pellicola nota.
-4. Sulla produzione, solo dopo che la riserva ha provato tutto: versione e
+4. Collaudo dai grezzi (voce 4 → 6): colonne del sensore contro
+   l'etichetta, e nitidezza dei fotogrammi dei rulli già letti. Nel
+   diario di ogni rullo ora c'è anche "Fuoco: nitidezza mediana…": un
+   fotogramma molto più morbido dei compagni si segnala da solo.
+5. Sulla produzione, solo dopo che la riserva ha provato tutto: versione e
    ini del carrello prima di ogni altra cosa (voce 5), poi installer.
 
 ## Avvertenze operative

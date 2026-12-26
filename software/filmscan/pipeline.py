@@ -29,7 +29,7 @@ import numpy as np
 
 from . import bianconero, colore
 from . import enhance as enh
-from . import framing, invert, irclean, orient, registration
+from . import colonne, framing, invert, irclean, nitidezza, orient, registration
 from .acquire import RawScan
 from .config import mm_to_px
 
@@ -147,6 +147,11 @@ class ProcessOptions:
     # un altro (forma diversa: riscansione).
     geometria: Optional[Dict[str, object]] = None
 
+    # --- colonne del sensore fuori posto (colonne.py), misurate sul rullo
+    # dal servizio: {"forma", "colonne": {canale: [[i, guadagno|None, %]]},
+    # "righe": {...}}. None = nessuna correzione.
+    colonne_sensore: Optional[Dict[str, object]] = None
+
 
 @dataclass
 class ProcessResult:
@@ -181,6 +186,10 @@ class ProcessResult:
     # la geometria usata, da salvare per la prossima volta (vedi
     # ProcessOptions.geometria): JSON puro
     geometria: Dict[str, object] = field(default_factory=dict)
+
+    # la nitidezza del fotogramma (nitidezza.misura sul verde del grezzo):
+    # serve al controllo del fuoco sul rullo, non cambia l'immagine
+    nitidezza: Optional[Dict[str, object]] = None
 
 
 def _abbassa_luci(img: np.ndarray, quanto: float = 0.3) -> np.ndarray:
@@ -416,6 +425,28 @@ def process(raw: RawScan, opts: ProcessOptions,
     for ch, stack in raw.planes.items():
         planes[ch] = registration.merge_exposures(stack, exposures[:len(stack)]) \
             if len(stack) > 1 else stack[0]
+
+    # --- 2b. colonne del sensore fuori posto (colonne.py) ---
+    # Prima dell'allineamento, che sposta i canali di frazioni di pixel e
+    # allargherebbe la riga, e prima del Digital ICE, che nell'IR la
+    # scambierebbe per un graffio lungo tutto il fotogramma.
+    if opts.colonne_sensore:
+        try:
+            planes, _ = colonne.applica(planes, opts.colonne_sensore)
+        except Exception as exc:                        # noqa: BLE001
+            warnings.append("Colonne del sensore non corrette (%s)." % exc)
+
+    # --- controllo del fuoco: la nitidezza del verde, prima che
+    # l'allineamento la ammorbidisca. Solo una misura. ---
+    misura_fuoco = None
+    piano_fuoco = planes.get("G")
+    if piano_fuoco is None:
+        piano_fuoco = next((p for c, p in planes.items() if c != "IR"), None)
+    if piano_fuoco is not None:
+        try:
+            misura_fuoco = nitidezza.misura(piano_fuoco, raw.meta.dpi or None)
+        except Exception:                               # noqa: BLE001
+            misura_fuoco = None
 
     # --- la geometria salvata, se e' di questo grezzo ---
     forma = [int(v) for v in next(iter(planes.values())).shape[:2]]
@@ -663,7 +694,7 @@ def process(raw: RawScan, opts: ProcessOptions,
     tempi.pop("inizio", None)
     return ProcessResult(img, mask, box, shifts, cov, warnings, orientation,
                          _riduci_per_schermo(negativo), base, lineare, tempi,
-                         geometria=geo)
+                         geometria=geo, nitidezza=misura_fuoco)
 
 
 def riferimento_lin(planes: Dict[str, np.ndarray]) -> str:

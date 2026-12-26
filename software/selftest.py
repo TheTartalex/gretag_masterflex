@@ -72,7 +72,31 @@ def main():
         print("   %-12s canali=%-9s passaggi=%d -> %s"
               % (nome, ",".join(rr.meta.channels), pr.total_passes, res2.image.shape))
 
-    print("\n5. Export")
+    print("\n5. Colonne del sensore e fuoco su 6 fotogrammi")
+    # il mock ha due colonne guaste (una al 96%, una morta) e graffi che si
+    # spostano di qualche pixel fra un fotogramma e l'altro: vanno trovate
+    # le prime e non i secondi
+    from filmscan.colonne import ColonneSensore, descrivi
+    from filmscan.nitidezza import FuocoRullo, descrivi as descrivi_fuoco
+    sensore, fuoco = ColonneSensore(), FuocoRullo()
+    for k in range(6):
+        rk = scan_frame(backend, cfg, preset, fmt, calib)
+        sensore.aggiungi(k + 1, rk)
+    corr = sensore.correzione()
+    print("   " + descrivi(corr))
+    attese = sorted(backend.colonne_guaste)
+    trovate = sorted(set(int(v[0]) for voci in (corr or {}).get("colonne", {}).values()
+                         for v in voci))
+    print("   attese %s, trovate %s -> %s" % (
+        attese, trovate, "ok" if set(attese) <= set(trovate) and len(trovate) <= len(attese)
+        else "DA GUARDARE"))
+    res3 = process(rk, ProcessOptions(profile=PROFILES["c41"], colonne_sensore=corr,
+                                      auto_crop=False, auto_straighten=False))
+    for k in range(6):
+        fuoco.aggiungi(k + 1, res3.nitidezza)
+    print("   nitidezza:", descrivi_fuoco(res3.nitidezza))
+
+    print("\n6. Export")
     p = export(res.image, os.path.join(cfg.path("out"), "collaudo.tif"), "tiff16")
     print("   scritto:", p, "(%.1f KB)" % (os.path.getsize(p) / 1024))
     print("\nCollaudo completato.")

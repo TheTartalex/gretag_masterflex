@@ -243,12 +243,18 @@ echo       striscia. Misura l'IR a piu' tempi e prova il Digital ICE Kodak.
 echo    4  Codice DX: chiede che pellicola e', poi legge il DX e cerca dove
 echo       sta il numero nella risposta dell'SDK.
 echo    5  Strumenti originali del carrello ^(COM5^): selftest, SensorTest, Compad
+echo    6  Colonne del sensore e fuoco dai grezzi gia' salvati: nessun
+echo       movimento, legge l'ultimo rullo letto ^(almeno 4 fotogrammi^).
 echo    0  Indietro
 echo.
 set "C="
 set /p "C=  Scelta: "
 if "%C%"=="0" exit /b 0
 if "%C%"=="5" goto :strumenti_carrello
+if "%C%"=="6" (
+    "%PY%" controllo_grezzi.py
+    exit /b !errorlevel!
+)
 set "CS="
 if "%C%"=="1" set "CS=auto"
 if "%C%"=="2" set "CS=auto-pellicola"

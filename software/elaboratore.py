@@ -225,6 +225,7 @@ def elabora_pacco(pacco: bytes, nome: str) -> bytes:
         esito = {"elaboratore": nome, "avvisi": list(res.warnings),
                  "rotazione": int(res.orientation.rotation) if res.orientation else 0,
                  "geometria": res.geometria, "tempi": res.tempi,
+                 "nitidezza": getattr(res, "nitidezza", None),
                  "maschera_pct": float(res.mask_coverage)}
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED, allowZip64=True) as r:

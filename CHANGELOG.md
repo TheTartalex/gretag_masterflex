@@ -52,6 +52,33 @@ Le versioni del driver sono quelle scritte nell'`.inf` (`DriverVer`).
 
 ## filmscan
 
+### 2026-12-26 — colonne del sensore e controllo del fuoco
+
+- `filmscan/colonne.py` (nuovo): le colonne e le righe del sensore che
+  leggono diverse dalle vicine nello stesso punto di tutti i fotogrammi del
+  rullo. Larghe al più 3 pixel, presenti nel 75% dei fotogrammi allo stesso
+  modo, oltre 6 volte il rumore delle altre: un bordo netto e un graffio che
+  si sposta con la pellicola non passano. Sotto il 5% si corregge col
+  guadagno, oltre si ridisegna dalle vicine. Si applica sui piani del grezzo
+  prima dell'allineamento e del Digital ICE (`ProcessOptions.colonne_sensore`);
+  l'ultima misura resta in `colonne_sensore.json` per i rulli corti; si
+  spegne con `colonne_sensore: false`.
+- `filmscan/nitidezza.py` (nuovo): la nitidezza di ogni fotogramma dallo
+  spettro del verde (dove scende sul rumore del sensore). Un fotogramma
+  sotto il 70% della mediana dei compagni si scrive nel diario e fra gli
+  avvisi del rullo. Misura e basta: l'immagine non cambia.
+- `controllo_grezzi.py` (nuovo, `MASTERFLEX.bat` → 4 → 6): le due misure sui
+  grezzi dei rulli già letti, con il confronto con l'etichetta del carrello.
+  Nessun movimento.
+- Statistiche del rullo (`rullo_<id>_statistiche.json`): colonne e fuoco;
+  Riapri e Applica ritrovano la correzione. Gli elaboratori in rete
+  restituiscono la nitidezza.
+- Scanner simulato: due colonne guaste che il flat non vede e graffi che
+  si spostano di qualche pixel fra un fotogramma e l'altro; `selftest.py`
+  controlla che si trovino le prime e non i secondi.
+- Idee e numeri da [optiscan135](https://github.com/sasha-nordiclab/optiscan135)
+  (MIT): `software/terzi/optiscan135/`.
+
 ### 2026-11-22 — documentazione per la distribuzione
 
 - `README.md` riscritto per chi arriva da fuori: cosa fa, schermate

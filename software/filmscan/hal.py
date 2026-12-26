@@ -321,6 +321,12 @@ class MockBackend(ScannerBackend):
         # disallineamento sub-pixel fisso per canale, come nella macchina vera
         self._offsets = {"R": 0.0, "G": 0.7, "B": -0.4, "IR": 1.3}
         self._scratches = self._rng.integers(0, sensor_pixels, size=6)
+        # due colonne del sensore fuori posto arrivate dopo la calibrazione
+        # (il flat non le vede): una legge il 4% in meno, una e' morta.
+        # Stanno nello stesso punto in ogni fotogramma, i graffi no: e' cosi'
+        # che colonne.py le distingue (vedi il collaudo dai grezzi).
+        self.colonne_guaste = {int(sensor_pixels * 0.31): 0.96,
+                               int(sensor_pixels * 0.67): 0.03}
         # stato simulato: senza questi la calibrazione non avrebbe senso, perche'
         # dark e flat verrebbero identici alla scansione vera
         self._lamp_on = False
@@ -479,10 +485,17 @@ class MockBackend(ScannerBackend):
 
         transmit = transmit * vign[None, :]
 
-        # difetti fisici: opachi in tutti i canali, IR compreso
+        # difetti fisici: opachi in tutti i canali, IR compreso. La
+        # pellicola balla di lato da un fotogramma all'altro: i graffi si
+        # spostano di qualche pixel (uguale per i canali dello stesso
+        # fotogramma, che si legge dalla stessa posizione)
+        balla = int((row0 // 97) % 5) - 2
         for s in self._scratches:
-            lo, hi = max(0, s - 1), min(w, s + 2)
+            lo, hi = max(0, s - 1 + balla), min(w, s + 2 + balla)
             transmit[:, lo:hi] *= 0.25
+        for c, g in self.colonne_guaste.items():
+            if 0 <= c < w:
+                transmit[:, c] *= g
 
         # acquisire consuma pellicola: la posizione avanza, come sulla macchina vera
         self._pos += lines * 25.4 / self.dpi

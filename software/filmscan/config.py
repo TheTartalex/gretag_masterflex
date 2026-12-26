@@ -356,6 +356,13 @@ class AppConfig:
     rete_utente: str = ""
     rete_password: str = ""
 
+    # --- colonne del sensore fuori posto (colonne.py) ---
+    # Trovate sui fotogrammi di ogni rullo e corrette prima
+    # dell'allineamento; l'ultima misura resta in colonne_sensore.json
+    # accanto all'archivio. False: niente correzione (si misura comunque
+    # con il collaudo dai grezzi, MASTERFLEX.bat voce 4 -> 6).
+    colonne_sensore: bool = True
+
     # --- elaboratori della rete (remoti.py, elaboratore.py) ---
     # Altri PC o server della stessa rete che elaborano i fotogrammi al
     # posto del PC della macchina (~23 s a fotogramma sulla riserva). Si

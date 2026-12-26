@@ -23,10 +23,11 @@ remoto.py             collegamento remoto: registri senza dati dei clienti, aggi
 riavvia.py            riavvio di interfaccia e agente con la versione installata
 elaboratore.py        elaboratore di rete (altri PC, Docker su Unraid)
 grezzo_in_tiff.py     un grezzo in TIFF, per guardarlo fuori dal programma
+controllo_grezzi.py   colonne del sensore e fuoco dai grezzi gia' salvati (voce 4 -> 6)
 requirements.txt      versioni bloccate con impronta, per cp38-win32
 CLAUDE.md             regole del codice: leggere prima di modificare
 certificati/          certificati radice di Mozilla per GitHub (Windows 7 non si aggiorna piu')
-terzi/                openICE (GPL-3.0) e la licenza di nkscan
+terzi/                openICE (GPL-3.0), le licenze di nkscan e optiscan135
 filmscan/
   hal.py              l'unico modulo che sa dell'hardware (MockBackend, PonteSdkBackend)
   acquire.py          calibrazione e acquisizione grezza
@@ -35,6 +36,8 @@ filmscan/
   webui.py            interfaccia web: traduce HTTP <-> service
   config.py           geometria, formati, preset, impostazioni
   rullo.py            equilibrio di rullo, classi di esposizione, memoria per pellicola
+  colonne.py          colonne del sensore fuori posto, misurate sul rullo
+  nitidezza.py        nitidezza del fotogramma: controllo del fuoco sul rullo
   pellicole_dx.py     dal codice DX alla pellicola (elenco I3A 2009)
   registration.py, invert.py, colore.py, enhance.py, framing.py, orient.py,
   geometria.py, bianconero.py, lut.py      elaborazione

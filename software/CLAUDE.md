@@ -222,6 +222,7 @@ proprietà per comodità o spazio disco.
 ```
 1. calibrazione (dark, flat)      — in acquisizione
 2. fusione esposizioni multiple
+2b. colonne del sensore (colonne.py), misura del fuoco
 3. allineamento canali            ← PRIMA di tutto il resto
 4. maschera difetti da IR         ← sul negativo, dove i difetti sono netti
 5. inversione in spazio densità
@@ -233,6 +234,10 @@ proprietà per comodità o spazio disco.
 Il 3 va per primo perché tutto il resto presuppone canali sovrapposti.
 Il 4 e il 7 sono separati apposta: la maschera si costruisce meglio prima
 dell'inversione, la correzione si applica meglio dopo.
+Il 2b sta prima del 3 perché le colonne sono del sensore: l'allineamento
+le sposterebbe di frazioni di pixel e le allargherebbe. Le colonne si
+cercano sul rullo intero (lo stesso punto in tutti i fotogrammi), mai sul
+fotogramma solo: un palo o un bordo verticale sembrerebbero difetti.
 
 ---
 

@@ -33,6 +33,10 @@ Il progetto ha due parti:
   (*filmscan*), [openICE](https://github.com/marcinz606/openICE), la
   traduzione di [nkscan](https://github.com/activexray/nkscan), la libreria
   Kodak della macchina o una pulizia semplice.
+- **Colonne del sensore e fuoco** controllati su ogni rullo: le colonne del
+  CCD che leggono diverse dalle vicine in tutti i fotogrammi si correggono
+  prima dell'allineamento; un fotogramma molto più morbido dei compagni si
+  segnala (fuoco o pellicola non piana).
 - Grezzi sempre conservati: l'archivio si rielabora quando la resa migliora,
   senza rimettere la pellicola nella macchina.
 
@@ -180,6 +184,9 @@ sta in [decisioni/](documentazione/decisioni/):
   con i sorgenti accanto ai binari. Gira come programma separato.
 - [`software/terzi/nkscan/`](software/terzi/nkscan/): la licenza MIT di
   nkscan, di cui `filmscan/ice_aperto.py` è una traduzione.
+- [`software/terzi/optiscan135/`](software/terzi/optiscan135/): la licenza
+  MIT di optiscan135, da cui vengono le idee di `filmscan/colonne.py` e
+  `filmscan/nitidezza.py`.
 - `software/certificati/cacert.pem`: i certificati radice di Mozilla
   (certifi), MPL 2.0.
 

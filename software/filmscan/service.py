@@ -47,6 +47,8 @@ from .pipeline import (ProcessOptions, anteprima_rapida, export, export_mask,
                        export_negativo, finiture, process)
 from . import geometria as geometrie, ice_kodak, pellicole_dx, registri, remoti
 from .rullo import MemoriaPellicole, StatisticheRullo, chiave_dx
+from . import colonne as colonne_sensore
+from .nitidezza import FuocoRullo
 
 
 # il diario su file: software/log/programma (registri.configura_programma)
@@ -1784,8 +1786,7 @@ class ScanService:
     # --- statistiche di rullo -------------------------------------------
 
     def _memoria_pellicole(self) -> MemoriaPellicole:
-        cartella = os.path.dirname(os.path.abspath(self.archivio.path))
-        return MemoriaPellicole(os.path.join(cartella, "pellicole.json"))
+        return MemoriaPellicole(os.path.join(self._cartella_memoria(), "pellicole.json"))
 
     def _file_statistiche(self, rullo_id: int) -> str:
         return os.path.join(self.cfg.path("raw"), "rullo_%d_statistiche.json" % int(rullo_id))
@@ -1797,6 +1798,8 @@ class ScanService:
         del rullo, cioe' il bilanciamento del singolo fotogramma."""
         if not corr:
             return opts
+        if corr.get("colonne"):
+            opts = dataclasses.replace(opts, colonne_sensore=corr["colonne"])
         if corr.get("profilo"):
             opts = ScanService._con_pellicola(opts, corr)
         if not corr.get("base") or not corr.get("densita"):
@@ -1856,14 +1859,45 @@ class ScanService:
                 "riduzione_grana": att["riduzione_grana"],
                 "solo_croma": att["solo_croma"], "note": att["note"]}
 
+    def _cartella_memoria(self) -> str:
+        """Dove stanno le memorie della macchina (pellicole.json,
+        colonne_sensore.json): accanto all'archivio."""
+        return os.path.dirname(os.path.abspath(self.archivio.path))
+
     def _chiudi_statistiche(self, rullo_id: int, gruppi: Dict[str, dict],
-                            memoria: MemoriaPellicole) -> None:
+                            memoria: MemoriaPellicole, sensore=None,
+                            fuoco=None) -> None:
         """A fine rullo: statistiche salvate (servono a Riapri, Salva e
         Applica al rullo), memoria della pellicola aggiornata, diario. Un
         gruppo per pellicola: le strisce di pellicole diverse hanno ognuna
         il suo equilibrio e la sua memoria."""
+        corr_colonne = None
+        try:
+            if sensore is not None:
+                corr_colonne = sensore.correzione()
+                self.log(colonne_sensore.descrivi(corr_colonne).capitalize() + ".")
+                colonne_sensore.salva_memoria(self._cartella_memoria(), corr_colonne)
+            if fuoco is not None:
+                r = fuoco.riepilogo()
+                if r["fotogrammi"]:
+                    self.log("Fuoco: nitidezza mediana %s su %d fotogrammi%s%s." % (
+                        "%.2f cicli/pixel" % r["mediana"] if r["mediana"] else "non misurata",
+                        r["fotogrammi"],
+                        ", %d con dettaglio fino al pixel" % r["pieni"] if r["pieni"] else "",
+                        (", piu' morbidi degli altri: %s" % ", ".join(str(n) for n in r["morbidi"]))
+                        if r["morbidi"] else ""))
+                if r["morbidi"]:
+                    self.job.errors.append(
+                        "fotogrammi piu' morbidi degli altri (%s): controllare il fuoco "
+                        "e che la pellicola stia piana" % ", ".join(str(n) for n in r["morbidi"]))
+        except Exception as exc:                        # noqa: BLE001
+            self.log("Colonne del sensore o fuoco non riassunti: %s" % exc)
         try:
             dati = {"pellicole": {}, "fotogrammi": {}}
+            if corr_colonne:
+                dati["colonne"] = corr_colonne
+            if fuoco is not None:
+                dati["fuoco"] = fuoco.riepilogo()
             for chiave, g in gruppi.items():
                 stat = g["stat"]
                 r = stat.riepilogo()
@@ -1872,6 +1906,9 @@ class ScanService:
                 dati["pellicole"][chiave or "?"] = dict(r, pellicola=g["extra"])
                 for n in stat.numeri():
                     dati["fotogrammi"][str(n)] = dict(stat.correzione(n), **g["extra"])
+                    if corr_colonne:
+                        # Riapri e Applica le ritrovano qui
+                        dati["fotogrammi"][str(n)]["colonne"] = corr_colonne
                 memoria.aggiorna(chiave, stat)
                 classi = ", ".join("%s %d" % kv for kv in sorted(r["classi"].items()))
                 self.log("%s: %d fotogrammi nell'equilibrio (%s)." % (
@@ -2182,6 +2219,9 @@ class ScanService:
                             [str(w) for w in (esito.get("avvisi") or [])],
                             Orientation(rot % 360, bool(geo.get("specchio"))),
                             neg, base, None, tempi, geometria=geo)
+        nit = esito.get("nitidezza")
+        if isinstance(nit, dict):
+            res.nitidezza = nit
         return res
 
     def _esporta_in_rete(self, raw, opts, raw_path, meta, out_path, mask_path,
@@ -3141,6 +3181,12 @@ class ScanService:
             # pellicola, ha profilo, equilibrio ed esposizione suoi.
             memoria = self._memoria_pellicole()
             gruppi: Dict[str, dict] = {}
+            # colonne del sensore e fuoco: del sensore e dell'ottica, non
+            # della pellicola, quindi uno per tutto il rullo
+            sensore = (colonne_sensore.ColonneSensore(
+                           colonne_sensore.leggi_memoria(self._cartella_memoria()))
+                       if getattr(self.cfg, "colonne_sensore", True) else None)
+            fuoco = FuocoRullo()
 
             def gruppo(chiave):
                 g = gruppi.get(chiave)
@@ -3267,9 +3313,10 @@ class ScanService:
                     while (len(g["stat"]) < 4 and not elab.lettura_finita.is_set()
                            and time.time() < scadenza):
                         time.sleep(0.2)
-                    res = self._esporta(raw, self._opzioni_fotogramma(
-                                            opts, dict(g["stat"].correzione(numero),
-                                                       **g["extra"])),
+                    corr = dict(g["stat"].correzione(numero), **g["extra"])
+                    if sensore is not None:
+                        corr["colonne"] = sensore.correzione()
+                    res = self._esporta(raw, self._opzioni_fotogramma(opts, corr),
                                         dest, nome, rullo_id,
                                         numero, bordo, raw_path,
                                         (ordine, rullo),
@@ -3285,6 +3332,9 @@ class ScanService:
                         self.preview_neg = res.negativo
                     for w in res.warnings:
                         self.log("Fotogramma %d: %s" % (numero, w))
+                    avviso = fuoco.aggiungi(numero, getattr(res, "nitidezza", None))
+                    if avviso:
+                        self.log("Fotogramma %d: %s" % (numero, avviso))
                 except _ElaborazioneFermata:
                     if not raw_path:
                         raw_path = raw.save(self.cfg.path("raw"), nome, compresso=False)
@@ -3591,6 +3641,10 @@ class ScanService:
                         # letto a x1 perche' opaco: scala diversa dagli altri,
                         # non entra nelle statistiche del rullo
                         corrente["g"]["stat"].aggiungi(i + 1, raw)
+                    if sensore is not None:
+                        # i difetti del sensore sono rapporti fra colonne
+                        # vicine: la scala non conta, l'opaco entra
+                        sensore.aggiungi(i + 1, raw)
                     self._mostra_rapida(raw, self._opzioni_fotogramma(
                         opts, dict(corrente["g"]["stat"].correzione(i + 1),
                                    **corrente["g"]["extra"])), (rullo_id, i + 1))
@@ -3768,7 +3822,7 @@ class ScanService:
             # tutti i file
             self._chiudi_elaborazione()
             fatti = elaborati["ok"]
-            self._chiudi_statistiche(rullo_id, gruppi, memoria)
+            self._chiudi_statistiche(rullo_id, gruppi, memoria, sensore, fuoco)
             if non_elaborati:
                 avviso = ("%d fotogramm%s NON elaborat%s (%s): i grezzi sono salvati, "
                           "il tasto Completa (sopra la striscia) li elabora"
