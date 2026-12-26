@@ -12,7 +12,8 @@ REM     MASTERFLEX.bat avvia-senza-motori   completo, motori fermi (solo per pro
 REM     MASTERFLEX.bat osservatore          man in the middle (programma originale)
 REM     MASTERFLEX.bat automatico           l'ultimo modo usato, senza domande
 REM                                         (lo lancia l'Utilita' di pianificazione)
-REM     MASTERFLEX.bat installa
+REM     MASTERFLEX.bat installa [silenzioso]  "silenzioso": senza domande (installer)
+REM     MASTERFLEX.bat aggiorna             versione nuova dalle release (o dal ramo)
 REM     MASTERFLEX.bat agente               solo l'agente dello scanner, motori
 REM                                         attivi (lo usa "AVVIA AGENTE.bat")
 REM
@@ -120,6 +121,7 @@ if /i "%~1"=="osservatore"       goto :osservatore
 if /i "%~1"=="automatico"        goto :automatico
 if /i "%~1"=="tiff"              goto :grezzo_tiff
 if /i "%~1"=="elaboratore"       goto :elaboratore
+if /i "%~1"=="aggiorna"          goto :aggiorna
 echo  Azione sconosciuta: %~1
 exit /b 1
 
@@ -152,7 +154,9 @@ REM  (il programma originale li nasconde, vedi filmscan/desktop.py).
 if defined AUTO "%PY%" manutenzione.py desktop
 :avvia_agente
 echo  Avvio dell'agente scanner ^(%MODO%^)...
-start "Agente scanner" cmd /k call "%PY%" ponte\agente.py --condivisa "%CARTELLA%" --scanner "%SCANNER%" --apertura %APERTURA% %OPZ%
+REM  FINESTRA_AGENTE=/min la mette Masterflex.exe: la finestra dell'agente
+REM  parte ridotta a icona, i suoi messaggi restano a un clic.
+start "Agente scanner" %FINESTRA_AGENTE% cmd /k call "%PY%" ponte\agente.py --condivisa "%CARTELLA%" --scanner "%SCANNER%" --apertura %APERTURA% %OPZ%
 goto :avvia_web
 :avvia_agente_presente
 echo  L'agente e' gia' in esecuzione: uso quello.
@@ -182,6 +186,24 @@ if exist "%~dp0MASTERFLEX.bat.nuovo" (
     pause
     exit
 )
+exit /b 0
+
+
+REM ===========================================================================
+:aggiorna
+REM  La versione nuova: dalle release pubblicate con l'installer, o dal ramo
+REM  main finche' release non ce ne sono (remoto.py, aggiornamenti.py). Non
+REM  serve il token: il repository del codice e' pubblico.
+REM ===========================================================================
+"%PY%" remoto.py aggiorna --se-disponibile
+if exist "%~dp0MASTERFLEX.bat.nuovo" (
+    move /y "%~dp0MASTERFLEX.bat.nuovo" "%~dp0MASTERFLEX.bat" >nul
+    echo.
+    echo  Aggiornato. Rilanciare il programma.
+    pause
+    exit
+)
+pause
 exit /b 0
 
 
@@ -456,6 +478,7 @@ echo  [5/5] Driver, scheda, SDK e firmware del carrello
 echo.
 echo  Fatto. La prima volta: voce 1, e collegarsi dal tablet.
 echo.
+if /i "%~2"=="silenzioso" exit /b 0
 set "AA="
 set /p "AA=  Attivare l'avvio automatico all'accensione? [s/N] "
 if /i "!AA!"=="s" call :avvio_automatico

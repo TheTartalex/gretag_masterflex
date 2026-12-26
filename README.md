@@ -101,13 +101,19 @@ Problemi aperti e prossimi passi: **[documentazione/stato.md](documentazione/sta
 ## Installazione
 
 L'installer è uno solo, per una macchina pulita e per l'aggiornamento:
+**`Masterflex-Setup-X.Y.Z.exe`**, fra le
+[release](https://github.com/TheTartalex/gretag_masterflex/releases) del
+repository. Si lancia con un doppio clic: Python 3.8 e le librerie sono
+dentro (non serve internet), un programma già presente si aggiorna lasciando
+ordini, scansioni e impostazioni, e c'è la voce in *Programmi e
+funzionalità* per disinstallare. Lo costruisce il workflow `installer.yml`
+dal tag `vX.Y.Z`, o a mano `sh strumenti/installer/costruisci.sh X.Y.Z`
+([decisione 0013](documentazione/decisioni/0013-installer-e-versioni.md)).
 
-1. su un PC con Linux (o WSL) e questo repository:
-   `sh strumenti/aggiornamento/prepara.sh dist`, che crea
-   `masterflex-installer-<data>.zip` con Python 3.8 e le librerie dentro;
-2. sulla macchina: estrarre lo zip e fare doppio clic su `INSTALLA.bat`.
-
-Da lì in poi si usa solo **`software\MASTERFLEX.bat`**:
+Da lì in poi si usa **Masterflex** (`software\Masterflex.exe`, collegamento
+sul desktop): una finestra con lo stato del programma e i tasti delle voci,
+senza console. Le stesse voci restano in `software\MASTERFLEX.bat`, il
+menu classico, che fa anche l'avvio automatico:
 
 ```
  AVVIO          1  completo, macchina vera
@@ -120,8 +126,9 @@ Da lì in poi si usa solo **`software\MASTERFLEX.bat`**:
                 9  programma originale     10 disinstalla
 ```
 
-Con il collegamento remoto configurato la macchina si aggiorna da sola a
-ogni avvio. Tutto il resto, dalla prima accensione al lavoro di ogni giorno,
+La macchina controlla da sola le versioni pubblicate: una versione nuova
+si scarica, se ne controlla l'impronta e si installa al primo avvio, o col
+tasto *Aggiorna*. Tutto il resto, dalla prima accensione al lavoro di ogni giorno,
 è nella **[guida per l'operatore](documentazione/filmscan/guida-windows.md)**.
 
 ### Provarlo senza la macchina
@@ -164,7 +171,9 @@ software/               filmscan
   ponte/                l'agente che parla all'SDK Kodak
   terzi/                componenti di terze parti, con le loro licenze
 
-strumenti/aggiornamento/  prepara.sh (crea l'installer) · INSTALLA.bat
+strumenti/installer/     installer NSIS (costruisci.sh, masterflex.nsi)
+strumenti/finestra/      Masterflex.exe (masterflex.c, costruisci.sh)
+strumenti/aggiornamento/  lo zip di prima: prepara.sh · INSTALLA.bat
 ```
 
 ## Piattaforma

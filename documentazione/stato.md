@@ -1,6 +1,6 @@
 # Stato del progetto
 
-**Aggiornato al 26 dicembre 2026.** Questo è il documento da aggiornare a
+**Aggiornato al 26 dicembre 2026** (sera). Questo è il documento da aggiornare a
 fine di ogni sessione di lavoro: stato, problemi aperti e prossimi passi
 stanno qui, e solo qui. Cosa è cambiato e quando sta nel
 [CHANGELOG](../CHANGELOG.md); il perché delle scelte in
@@ -11,7 +11,7 @@ stanno qui, e solo qui. Cosa è cambiato e quando sta nel
 | Macchina | Ruolo | Note |
 |---|---|---|
 | Server di produzione | **non si tocca** finché la riserva non ha provato tutto, immagini comprese | Win7 x86, driver originale `EKframe.sys` |
-| Macchina di riserva | **banco di prova** | fisicamente identica alla produzione: server IBM del 2007, Win7 SP1 x86, 4 GB, CPU **senza AVX**, scheda IAQ e scanner (matricola 60210). Si comanda da AnyDesk; si aggiorna da sola dal ramo `main` |
+| Macchina di riserva | **banco di prova** | fisicamente identica alla produzione: server IBM del 2007, Win7 SP1 x86, 4 GB, CPU **senza AVX**, scheda IAQ e scanner (matricola 60210). Si comanda da AnyDesk; si aggiorna da sola dal ramo `main` finché non c'è una release pubblicata, poi dalle release ([decisione 0013](decisioni/0013-installer-e-versioni.md)) |
 | PC di sviluppo | sviluppo | Windows a 64 bit, senza WDK 7.1: il driver si compila su Linux ([decisione 0004](decisioni/0004-compilazione-mingw-linux.md)) |
 
 ## Componenti
@@ -20,6 +20,7 @@ stanno qui, e solo qui. Cosa è cambiato e quando sta nel
 |---|---|---|
 | Driver **EKframePnP 2.1** | [`driver/EKframePnP/`](../driver/EKframePnP/) | funziona sulla riserva: scheda avviata, immagini buone nei rulli veri; manca la verifica di equivalenza col banco di prova C ([verifica/](../driver/EKframePnP/verifica/README.md)) |
 | Software **filmscan** | [`software/`](../software/) | **in uso sulla riserva** con la macchina vera: rulli interi a strisce, calibrazione, autofocus, colore di rullo, Digital ICE, archivio, elaboratori in rete, collegamento remoto |
+| **Installer** e **Masterflex.exe** | [`strumenti/installer/`](../strumenti/installer/), [`strumenti/finestra/`](../strumenti/finestra/) | compilati e verificati qui (contenuto, DLL di Windows 7, logica degli aggiornamenti con release finte e GitHub vero); **mai lanciati su Windows**. Nessuna release ancora pubblicata ([decisione 0013](decisioni/0013-installer-e-versioni.md)) |
 | Carrello **Capri** (COM5) | [carrello-capri.md](hardware/carrello-capri.md) | firmware **1.15** ([decisione 0006](decisioni/0006-firmware-carrello-1.15.md)): guide a posto col 135. Condensatore C8 da risaldare (vedi sotto) |
 
 ## Problemi aperti, in ordine di priorità
@@ -89,7 +90,14 @@ stanno qui, e solo qui. Cosa è cambiato e quando sta nel
    l'etichetta, e nitidezza dei fotogrammi dei rulli già letti. Nel
    diario di ogni rullo ora c'è anche "Fuoco: nitidezza mediana…": un
    fotogramma molto più morbido dei compagni si segnala da solo.
-5. Sulla produzione, solo dopo che la riserva ha provato tutto: versione e
+5. Prova dell'installer e della finestra sulla riserva. Con l'ok di
+   Alessandro: tag `v1.0.0` su `main`, il workflow fa la release bozza;
+   scaricare `Masterflex-Setup-1.0.0.exe` sulla riserva e lanciarlo a mano
+   (deve aggiornare `Desktop\software` senza domande e mettere Masterflex
+   sul desktop). Poi da Masterflex: Avvia, Apri l'interfaccia, Ferma, una
+   voce con console. Solo dopo, pubblicare la release; con una `v1.0.1` di
+   prova si verifica l'aggiornamento da solo all'avvio (`/S /UPDATE`).
+6. Sulla produzione, solo dopo che la riserva ha provato tutto: versione e
    ini del carrello prima di ogni altra cosa (voce 5), poi installer.
 
 ## Avvertenze operative

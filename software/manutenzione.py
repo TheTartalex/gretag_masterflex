@@ -66,10 +66,10 @@ AGGIORNAMENTO_URL = ("https://github.com/TheTartalex/gretag_masterflex/"
 # ektest.exe non sta in software/ nel repository: lo aggiunge prepara.sh
 # allo zip, dal pacchetto collaudato del driver.
 CODICE = ["filmscan", "ponte", "run.py", "selftest.py", "manutenzione.py",
-          "processi.py", "collaudo_scanner.py", "collaudo_auto.py", "remoto.py",
+          "processi.py", "collaudo_scanner.py", "collaudo_auto.py", "remoto.py", "aggiornamenti.py",
           "riavvia.py", "certificati", "grezzo_in_tiff.py", "controllo_grezzi.py", "elaboratore.py",
           "requirements.txt", "CLAUDE.md", "README.md", "MASTERFLEX.bat",
-          "AVVIA AGENTE.bat", "GREZZO IN TIFF.bat", "ELABORATORE.bat", "ektest.exe",
+          "AVVIA AGENTE.bat", "GREZZO IN TIFF.bat", "ELABORATORE.bat", "ektest.exe", "Masterflex.exe",
           "terzi"]
 
 AVVIO_NOME = "Masterflex D1008.bat"
@@ -418,6 +418,8 @@ def cmd_aggiorna(argv):
                 vecchio, os.path.join(backup, nome))
         if nome == "MASTERFLEX.bat":
             shutil.copy2(fresco, vecchio + ".nuovo")
+        elif nome.lower().endswith(".exe") and os.path.exists(vecchio):
+            _sostituisci_exe(fresco, vecchio)
         elif os.path.isdir(fresco):
             if os.path.isdir(vecchio):
                 shutil.rmtree(vecchio)
@@ -431,6 +433,28 @@ def cmd_aggiorna(argv):
     print("  Codice precedente salvato in %s" % backup)
     cmd_pulisci_vecchio([])
     return 0
+
+
+def _sostituisci_exe(fresco, vecchio):
+    """Un .exe che gira (Masterflex.exe, da cui spesso parte proprio
+    l'aggiornamento) Windows non lo lascia sovrascrivere ne' cancellare, ma
+    lo lascia rinominare: il vecchio diventa .vecchio e si toglie la volta
+    dopo."""
+    rimasto = vecchio + ".vecchio"
+    try:
+        if os.path.exists(rimasto):
+            os.remove(rimasto)
+    except OSError:
+        pass
+    try:
+        shutil.copy2(fresco, vecchio)
+        return
+    except (IOError, OSError):
+        pass
+    if os.path.exists(rimasto):         # ancora in uso dall'altra volta: nome nuovo
+        rimasto = "%s.%d.vecchio" % (vecchio, int(time.time()))
+    os.rename(vecchio, rimasto)
+    shutil.copy2(fresco, vecchio)
 
 
 def cmd_pulisci_vecchio(argv):

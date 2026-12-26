@@ -1,8 +1,9 @@
 # Masterflex D1008 — la macchina che fa tutto
 
-> Guida per chi usa la macchina tutti i giorni. Tutto passa da un solo
-> file, **`MASTERFLEX.bat`**, nella cartella [`software/`](../../software/).
-> Aggiornata il 22/11/2026.
+> Guida per chi usa la macchina tutti i giorni. Tutto passa dalla finestra
+> **Masterflex** (`Masterflex.exe`, collegamento sul desktop) o dal menu
+> classico **`MASTERFLEX.bat`**, nella cartella [`software/`](../../software/).
+> Aggiornata il 26/12/2026.
 
 Una macchina sola: il PC con Windows 7 a 32 bit. Dentro c'è la scheda
 originale dello scanner, e sopra gira tutto: l'agente che parla alla macchina
@@ -30,10 +31,31 @@ e né il driver Kodak del 2001 né il nostro EKframePnP lo sono. La versione a
    - sulla **macchina di riserva** l'originale non funziona e si usa
      [EKframePnP](../../driver/EKframePnP/).
 
-## Il menu
+## La finestra Masterflex
 
-Doppio clic su **`MASTERFLEX.bat`** (la prima volta: tasto destro, *Esegui
-come amministratore*, per il firewall):
+Doppio clic su **Masterflex** sul desktop. In alto lo stato: interfaccia
+accesa o spenta, agente dello scanner, Python, versione installata e se ce
+n'è una nuova. Sotto, i tasti:
+
+- **Scansione**: *Avvia la scansione* (macchina vera), *Avvia senza motori*,
+  *Apri l'interfaccia* (se il browser è stato chiuso), *Ferma interfaccia e
+  agente* (a rullo in corso non ferma niente, se non lo si conferma).
+- **Macchina**: collaudi dello scanner, firmware del carrello, osservatore,
+  stampa e densitometro del programma originale.
+- **Programma**: *Aggiorna*, collegamento remoto, avvio automatico,
+  *Installa / ripara*, cartella dei registri, menu classico.
+
+Con *Avvia* non si apre nessuna console: la finestra dell'agente parte
+ridotta a icona nella barra (i suoi messaggi sono lì, a un clic) e
+l'interfaccia si apre da sola. Le voci che fanno domande (collaudi,
+firmware...) aprono la loro finestra nera, come prima. Chiudere Masterflex
+non ferma la scansione.
+
+## Il menu classico
+
+Le stesse voci sono in **`MASTERFLEX.bat`**, che resta per l'avvio
+automatico e come ripiego (doppio clic; la prima volta tasto destro,
+*Esegui come amministratore*, per il firewall):
 
 ```
  AVVIO      Invio  l'ultimo modo usato
@@ -53,26 +75,33 @@ come amministratore*, per il firewall):
 
 ## Installazione
 
-Un solo zip, `masterflex-installer-<data>-<commit>.zip`, e dentro un solo
-file da lanciare: **`INSTALLA.bat`**. Va bene sia su una macchina pulita sia
-per aggiornare:
+Un solo file: **`Masterflex-Setup-X.Y.Z.exe`**, dalle release del
+repository. Doppio clic. Va bene sia su una macchina pulita sia per
+aggiornare:
 
-- se il programma non c'è (di solito si cerca in `Desktop\software`), lo
-  copia e installa Python 3.8.10 e le librerie dalla cartella `pacchetti`
-  dello zip, senza internet;
-- se c'è, aggiorna il codice e lascia ordini, scansioni, calibrazioni,
-  impostazioni e modo di lavoro; il codice di prima va in
+- se il programma non c'è, propone `Desktop\software`, lo copia e installa
+  Python 3.8.10 e le librerie che ha dentro, senza internet; Windows chiede
+  conferma una volta, per aprire la porta 8080 sul firewall (il tablet);
+- se c'è, lo aggiorna senza domande e lascia ordini, scansioni,
+  calibrazioni, impostazioni e modo di lavoro; il codice di prima va in
   `backup\codice-<data>`.
 
-Si chiede da solo i diritti di amministratore (una richiesta di Windows),
-poi fa la voce **7**, *Installa / ripara*, e chiede se attivare l'avvio
-automatico. Le istruzioni sono anche nel `LEGGIMI.txt` dello zip.
+Mette il collegamento **Masterflex** sul desktop e nel menu Start, e la voce
+in *Programmi e funzionalità*. Disinstallando si tolgono avvio automatico,
+firewall e collegamenti, ma la cartella con ordini e scansioni resta.
+L'avvio automatico si attiva dopo, dalla voce *Avvio automatico*. (Lo zip di
+prima, con `INSTALLA.bat`, si può ancora preparare con
+`strumenti/aggiornamento/prepara.sh`.)
 
-**Gli aggiornamenti** arrivano da soli: con il collegamento remoto
-configurato (voce **6**) la macchina, a ogni avvio, prende la versione nuova
-dal ramo `main` del repository e manda i suoi registri, senza i dati dei
-clienti, a un repository privato. Senza collegamento si aggiorna con un
-installer nuovo.
+**Gli aggiornamenti** arrivano da soli. Ogni ora il programma guarda se c'è
+una versione nuova pubblicata; se c'è la scarica, ne controlla l'impronta e
+la installa al primo avvio (o subito, col tasto *Installa l'aggiornamento*
+nel pannello Macchina, e poi *Riavvia*). Nel pannello si può scegliere che
+la installi solo col tasto. Una versione che non si installa non si riprova
+da sola. Con il collegamento remoto configurato (voce **6**) la macchina
+manda anche i suoi registri, senza i dati dei clienti, a un repository
+privato, e finché versioni pubblicate non ce ne sono prende l'ultimo codice
+del ramo `main`.
 
 La voce **7** si può rifare quando si vuole: installa Python se manca, le
 librerie alle versioni giuste (numpy 1.22.4: la 1.24.4 fa cadere Python su

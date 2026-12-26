@@ -123,6 +123,19 @@ reintrodurle.
   finestra (`if errorlevel 3 exit` dopo `run.py`). Non cambiare quel codice
   d'uscita senza cambiare il .bat. `MASTERFLEX.bat.nuovo` lo scambia
   `riavvia.py` solo a vecchia finestra chiusa.
+- **Aggiornamenti: mai installati da soli a programma acceso.** Il
+  servizio controlla le versioni ogni ora e scarica l'installer, ma lo
+  lancia solo il tasto (`remoto_installa`, rifiutato a lavoro in corso) o
+  l'avvio (`remoto.py aggiorna --all-avvio` in `MASTERFLEX.bat
+  automatico`, prima di `run.py`). Installare col programma acceso mescola
+  moduli vecchi e nuovi. Una macchina senza `remoto.json` segue solo le
+  release (`remoto.senza_collegamento`), mai il ramo. Ogni file nuovo di
+  `software/` va in `CODICE` di `manutenzione.py`, altrimenti installer e
+  aggiornamenti lo saltano (lo controllano `costruisci.sh` e `prepara.sh`).
+- **Masterflex.exe non decide niente.** Lancia voci di `MASTERFLEX.bat`
+  (senza console per l'avvio, `FINESTRA_AGENTE=/min`); le regole stanno nel
+  .bat e in Python. Un .exe in uso non si sovrascrive: `manutenzione.py
+  aggiorna` lo rinomina in `.vecchio` (`_sostituisci_exe`).
 - **WhatsApp non si pilota.** Niente tasti premuti nel browser al posto
   dell'operatore: si apre la chat e si mette l'allegato negli appunti.
   L'unica eccezione, `whatsapp_incolla`, preme Ctrl+V solo se la finestra

@@ -1709,6 +1709,9 @@ details.sez>div{padding-bottom:10px}
     <button class="sec" onclick="remotoInvia()">Invia i registri adesso</button>
     <button class="sec" id="tasto_aggiorna" onclick="remotoInstalla()" disabled>Installa l'aggiornamento</button>
    </div>
+   <label style="display:block;margin:6px 0"><input type="checkbox" id="agg_auto"
+     onchange="modoAggiornamenti(this.checked)"> Installa da solo la versione nuova
+     all'avvio del programma (altrimenti solo con il tasto)</label>
    <button class="sec" id="tasto_riavvia" onclick="riavviaTutto()">Riavvia interfaccia e agente</button>
    <button class="sec" onclick="location.href=url('/api/registri.zip')">Scarica i registri (ultimi 7 giorni)</button>
    <div class="nota-imp">Programma, agente, SDK, collaudi e diagnosi in uno zip
@@ -2627,6 +2630,10 @@ function remotoInvia(){
   post('/api/remoto/invia',{}).then(function(r){
     el('remoto_stato').textContent = r.errore ? r.errore : ('Registri inviati: '+r.file); });
 }
+function modoAggiornamenti(auto){
+  post('/api/aggiornamenti/modo',{modo: auto?'automatico':'chiedi'}).then(function(r){
+    if(r.errore) alert(r.errore); });
+}
 function remotoInstalla(){
   if(!confirm("Installo l'aggiornamento? Poi si riavvia tutto con la versione nuova.")) return;
   el('remoto_stato').textContent='Scarico e installo...';
@@ -2895,17 +2902,23 @@ function mostraStato(s){
     var rs=el('remoto_stato'), rm=s.remoto||{};
     if(rs){
       var c=rm.controllo||{}, t;
-      if(!rm.configurato) t='Collegamento remoto non configurato (MASTERFLEX.bat, Collegamento remoto).';
-      else {
-        t='Macchina "'+rm.macchina+'", ramo '+rm.ramo+'. ';
-        if(rm.errore) t+='Errore: '+rm.errore+'. ';
-        else if(c.remota) t+=(c.disponibile ? 'Aggiornamento disponibile: '+c.remota.breve+' - '+c.remota.messaggio+'. '
-                                            : 'Codice aggiornato ('+c.remota.breve+'). ');
-        if(rm.installato) t+='Installato '+rm.installato+': vale dal prossimo avvio. ';
-        if(rm.invio) t+='Ultimo invio dei registri: '+rm.invio.quando+'.';
-      }
+      t = rm.configurato ? 'Macchina "'+rm.macchina+'". '
+                         : 'Registri: collegamento remoto non configurato (MASTERFLEX, Collegamento remoto). ';
+      if(rm.errore) t+='Aggiornamenti: errore: '+rm.errore+'. ';
+      else if(c.tipo=='nessuna') t+='Nessuna versione pubblicata (senza collegamento remoto si seguono solo quelle). ';
+      else if(c.remota && c.tipo=='versione'){
+        t+='Versione installata '+(c.installata||'senza numero')+'. ';
+        if(c.disponibile) t+='Disponibile la versione '+c.remota.breve+(c.remota.messaggio?' - '+c.remota.messaggio:'')+'. ';
+        else if(c.fallita && c.fallita==c.remota.breve) t+='La versione '+c.fallita+' non si era installata: riprovare col tasto. ';
+        else t+='Aggiornato. ';
+      } else if(c.remota) t+='Ramo '+rm.ramo+': '+(c.disponibile ? 'aggiornamento disponibile: '+c.remota.breve+' - '+c.remota.messaggio+'. '
+                                            : 'codice aggiornato ('+c.remota.breve+'). ');
+      if(rm.installato) t+='Installato '+rm.installato+': vale dal prossimo avvio. ';
+      if(rm.invio) t+='Ultimo invio dei registri: '+rm.invio.quando+'.';
       rs.textContent=t;
-      el('tasto_aggiorna').disabled=!(rm.configurato && c.disponibile && !rm.installato);
+      var fallita = c.tipo=='versione' && c.fallita && c.remota && c.fallita==c.remota.breve;
+      el('tasto_aggiorna').disabled=!((c.disponibile || fallita) && !rm.installato);
+      var aa=el('agg_auto'); if(aa && document.activeElement!==aa) aa.checked = rm.modo!='chiedi';
     }
     var ps=el('pin_stato');
     if(ps) ps.textContent = s.impostazioni_macchina.pin_fisso ? '(impostato)' : '(non impostato)';
@@ -4060,6 +4073,9 @@ class Handler(BaseHTTPRequestHandler):
 
             if u.path == "/api/remoto/installa":
                 return self._json({"versione": s.remoto_installa()})
+
+            if u.path == "/api/aggiornamenti/modo":
+                return self._json({"modo": s.modo_aggiornamenti(str(d.get("modo", "")))})
 
             if u.path == "/api/riavvia":
                 s.riavvia()

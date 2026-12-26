@@ -156,21 +156,62 @@ def ultima_versione(cfg):
             "data": c["commit"]["committer"]["date"]}
 
 
+def _release(cfg):
+    """L'ultima versione pubblicata (aggiornamenti.py), o None se sul
+    repository non ce ne sono ancora: allora si resta al ramo."""
+    import aggiornamenti
+    return aggiornamenti.cerca(cfg)
+
+
+def senza_collegamento():
+    """La configurazione di una macchina senza remoto.json: il repository del
+    codice e' pubblico e le versioni si leggono senza token, ma si seguono
+    SOLO le versioni pubblicate (release), mai i commit del ramo. Il ramo
+    lo segue solo chi l'ha scelto configurando il collegamento (la riserva):
+    una macchina installata e lasciata li' (la produzione, un giorno) non
+    deve prendersi ogni commit di main al suo avvio."""
+    return dict(DI_SERIE, solo_release=True)
+
+
 def controlla(cfg):
-    """{"disponibile": bool, "remota": {...}, "installata": "sha"}"""
+    """{"disponibile": bool, "remota": {...}, "installata": ..., "tipo"}.
+    Con le versioni pubblicate (release vX.Y.Z) si confrontano quelle
+    (tipo "versione"); senza, l'ultimo commit del ramo (tipo "ramo")."""
+    rel = _release(cfg)
+    if rel is not None:
+        import aggiornamenti
+        esito = aggiornamenti.controlla(cfg, rel)
+        _annota("controllo", esito)
+        return esito
+    if cfg.get("solo_release"):
+        return {"tipo": "nessuna", "disponibile": False, "installata": "",
+                "remota": {"breve": "-", "messaggio": "nessuna versione pubblicata"},
+                "controllato": time.strftime("%Y-%m-%d %H:%M")}
     remota = ultima_versione(cfg)
     installata = versione_installata().get("sha", "")
-    esito = {"disponibile": remota["sha"] != installata, "remota": remota,
+    esito = {"tipo": "ramo", "disponibile": remota["sha"] != installata, "remota": remota,
              "installata": installata[:7], "controllato": time.strftime("%Y-%m-%d %H:%M")}
     _annota("controllo", esito)
     return esito
 
 
 def installa(cfg, sha=None, scrivi=print):
-    """Scarica il codice di 'sha' (o l'ultimo del ramo) e lo installa con
-    manutenzione.py aggiorna. MASTERFLEX.bat arriva come .nuovo: lo scambia
-    chi ha lanciato (menu, avvio automatico)."""
+    """Senza 'sha': l'ultima versione pubblicata con il suo installer, se ce
+    n'e' una (aggiornamenti.py), altrimenti l'ultimo commit del ramo. Con
+    'sha': quel commit. Il codice del ramo lo installa manutenzione.py
+    aggiorna. In tutti e due i casi MASTERFLEX.bat arriva come .nuovo: lo
+    scambia chi ha lanciato (menu, avvio automatico, riavvio).
+    Ritorna la versione (X.Y.Z) o lo sha installato."""
     if sha is None:
+        rel = _release(cfg)
+        if rel is not None:
+            import aggiornamenti
+            v = aggiornamenti.installa(cfg, rel, anche_fallita=True, scrivi=scrivi)
+            _annota("installata", {"versione": v, "quando": time.strftime("%Y-%m-%d %H:%M")})
+            return v
+        if cfg.get("solo_release"):
+            raise RuntimeError("nessuna versione pubblicata (senza collegamento remoto "
+                               "si aggiorna solo dalle versioni pubblicate)")
         sha = ultima_versione(cfg)["sha"]
     lavoro = os.path.join(QUI, "backup", "_remoto")
     if not os.path.isdir(lavoro):
@@ -394,6 +435,8 @@ def main(argv=None):
                 return 0
 
     cfg = carica()
+    if cfg is None and a.azione in ("controlla", "aggiorna"):
+        cfg = senza_collegamento()
     if cfg is None:
         if not a.all_avvio:
             print("Collegamento remoto non configurato: 'python remoto.py configura'.")
@@ -404,20 +447,41 @@ def main(argv=None):
             return 0
         if a.azione == "controlla":
             c = controlla(cfg)
-            print("Installata %s, sul ramo %s c'e' %s (%s): %s"
-                  % (c["installata"] or "?", cfg["ramo"], c["remota"]["breve"],
+            if c.get("tipo") == "nessuna":
+                print("Nessuna versione pubblicata (senza collegamento remoto si seguono solo quelle).")
+                return 0
+            dove = ("fra le versioni pubblicate" if c.get("tipo") == "versione"
+                    else "sul ramo %s" % cfg["ramo"])
+            print("Installata %s, %s c'e' %s (%s): %s"
+                  % (c["installata"] or "?", dove, c["remota"]["breve"],
                      c["remota"]["messaggio"],
                      "AGGIORNAMENTO DISPONIBILE" if c["disponibile"] else "gia' aggiornata"))
             return 0
         if a.azione == "aggiorna":
-            if a.all_avvio and not cfg.get("aggiorna_all_avvio"):
+            import aggiornamenti
+            if a.all_avvio and not (cfg.get("aggiorna_all_avvio", True)
+                                    and aggiornamenti.all_avvio()):
                 return 0
             c = controlla(cfg)
-            if a.se_disponibile and not c["disponibile"]:
-                print("Codice gia' aggiornato (%s)." % c["remota"]["breve"])
+            fallita = bool(c.get("fallita")) and c["fallita"] == c["remota"]["breve"]
+            # la versione che non si e' installata non si riprova da sola
+            # (lanusb, client_should_follow): solo se lo chiede qualcuno
+            if c.get("tipo") == "nessuna":
+                print("Nessuna versione pubblicata: senza collegamento remoto si aggiorna "
+                      "solo dalle versioni pubblicate.")
+                return 0
+            if a.se_disponibile and not c["disponibile"] and not (fallita and not a.all_avvio):
+                if fallita:
+                    print("La versione %s non si era installata: non la riprovo da sola "
+                          "(menu Collegamento remoto, voce 3)." % c["fallita"])
+                else:
+                    print("Codice gia' aggiornato (%s)." % c["remota"]["breve"])
                 return 0
             print("Aggiornamento: %s - %s" % (c["remota"]["breve"], c["remota"]["messaggio"]))
-            installa(cfg, c["remota"]["sha"])
+            if c.get("tipo") == "versione":
+                installa(cfg)
+            else:
+                installa(cfg, c["remota"]["sha"])
             print("Installato %s." % c["remota"]["breve"])
             return 0
     except Exception as exc:                            # noqa: BLE001

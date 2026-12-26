@@ -5,6 +5,19 @@ Le versioni del driver sono quelle scritte nell'`.inf` (`DriverVer`).
 
 ## Repository
 
+### 2026-12-26 — installer, versioni e finestra Masterflex.exe
+
+- `strumenti/installer/`: `Masterflex-Setup-X.Y.Z.exe` (NSIS, per l'utente,
+  con Python e wheel dentro), `costruisci.sh`, `pacchetti.sh` (Python e
+  wheel, al posto di `manutenzione.py offline` tolto il 7/11: anche
+  `prepara.sh` torna a funzionare).
+- `strumenti/finestra/`: `Masterflex.exe`, la finestra Win32 al posto della
+  console, con icona e manifesto; compilazione riproducibile.
+- `.github/workflows/installer.yml`: dal tag `vX.Y.Z` l'installer e una
+  release bozza; a mano, un artefatto di prova.
+- Decisione 0013; aggiornati README, guida, CONTRIBUTING, `strumenti/README.md`,
+  i due `CLAUDE.md`, stato.
+
 ### 2026-10-28 — guide del carrello risolte col firmware 1.15
 
 - Il problema delle guide all'avvio è risolto (135, riserva) tornando al
@@ -51,6 +64,24 @@ Le versioni del driver sono quelle scritte nell'`.inf` (`DriverVer`).
 - `CLAUDE.md` alla radice al posto del file di contesto da allegare a mano.
 
 ## filmscan
+
+### 2026-12-26 — aggiornamenti dalle versioni pubblicate
+
+- `aggiornamenti.py` (nuovo, da LanUSB): ultima release non bozza,
+  installer controllato con `SHA256SUMS.txt`, lanciato con `/S /UPDATE`;
+  versione fallita ricordata e non riprovata da sola; modo automatico o
+  chiedi.
+- `remoto.py`: controlla e installa prima dalle release, poi dal ramo; una
+  macchina senza `remoto.json` segue solo le release.
+- Servizio: controllo ogni ora anche senza collegamento, installer scaricato
+  in anticipo (mai installato da solo a programma acceso); scelta
+  automatico/chiedi e testo dello stato nel pannello Macchina.
+- `riavvia.py --ferma [--forza]`: chiude interfaccia e agente (tasto Ferma
+  della finestra), non a lavoro in corso.
+- `MASTERFLEX.bat`: `installa silenzioso`, azione `aggiorna`, finestra
+  dell'agente ridotta a icona se parte da Masterflex.exe.
+- `manutenzione.py`: `aggiornamenti.py` e `Masterflex.exe` in CODICE; un
+  .exe in uso si rinomina in `.vecchio` invece di fallire.
 
 ### 2026-12-26 — colonne del sensore e controllo del fuoco
 

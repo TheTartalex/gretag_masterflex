@@ -40,10 +40,18 @@ zip `registri-*.zip`, si parte da lì. Codice: `software/filmscan/registri.py`.
 **Collegamento remoto** (`software/remoto.py`, decisione 0010): la
 macchina manda da sola i registri, senza i dati dei clienti, al repository
 privato `TheTartalex/gretag_masterflex_registri` (`<macchina>/<AAAA-MM>/`).
-Per leggerli: `add_repo` su quel repository, poi clone. Gli aggiornamenti la
-macchina li prende dal ramo `main` di questo repository: **quello che va su
-`main` arriva alla riserva al suo prossimo avvio**. Su `main` va solo il
-codice pronto per la macchina, come prima i pacchetti.
+Per leggerli: `add_repo` su quel repository, poi clone.
+
+**Aggiornamenti** (decisione 0013): le macchine seguono le release `vX.Y.Z`
+(installer `Masterflex-Setup-X.Y.Z.exe` + `SHA256SUMS.txt`, fatti dal
+workflow `installer.yml` come bozza; si pubblicano a mano, **solo con l'ok di
+Alessandro**). Finché non c'è nessuna release, la riserva (collegamento
+configurato) prende l'ultimo commit di `main`: **fino alla prima release
+pubblicata, quello che va su `main` arriva alla riserva al suo prossimo
+avvio**. Una macchina senza collegamento segue solo le release. Su `main` va
+comunque solo codice pronto per la macchina. La finestra `Masterflex.exe`
+(sorgente in `strumenti/finestra/`) si ricompila e si committa a ogni
+modifica del sorgente.
 
 ## Macchine
 

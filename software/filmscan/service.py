@@ -422,22 +422,32 @@ class ScanService:
 
     def _ciclo_remoto(self) -> None:
         """Ogni ora: c'e' un aggiornamento? Ogni cfg invio_ore: i registri,
-        mai a lavoro in corso (a rullo finito ci pensa il giro dopo)."""
+        mai a lavoro in corso (a rullo finito ci pensa il giro dopo).
+
+        Gli aggiornamenti si controllano anche senza remoto.json (il
+        repository del codice e' pubblico). Una versione pubblicata nuova si
+        scarica e si controlla subito (impronta SHA-256), ma si installa
+        solo all'avvio del programma o col tasto: installarla qui, col
+        programma acceso, mescolerebbe moduli vecchi e nuovi (come in
+        lanusb, only_when_idle: mai nel mezzo del lavoro)."""
         time.sleep(60.0)
         ultimo_invio = 0.0
         while True:
             r = self._modulo_remoto()
             cfg = r.carica() if r else None
-            if cfg is None:
-                self.remoto = {"configurato": False}
-            else:
-                stato: Dict[str, object] = {"configurato": True,
-                                            "macchina": cfg.get("macchina"),
-                                            "ramo": cfg.get("ramo")}
+            stato: Dict[str, object] = {"configurato": cfg is not None}
+            if r is not None:
+                prova = cfg if cfg is not None else r.senza_collegamento()
+                stato.update(macchina=prova.get("macchina"), ramo=prova.get("ramo"))
                 try:
-                    stato["controllo"] = r.controlla(cfg)
+                    stato["controllo"] = r.controlla(prova)
+                    self._prepara_versione(stato["controllo"])
                 except Exception as exc:                # noqa: BLE001
                     stato["errore"] = r.spiega(exc)
+                stato["modo"] = self._modo_aggiornamenti()
+            if self.remoto.get("installato"):
+                stato["installato"] = self.remoto["installato"]
+            if cfg is not None:
                 ore = float(cfg.get("invio_ore") or 0)
                 if (ore > 0 and time.time() - ultimo_invio > ore * 3600
                         and not self.job.running):
@@ -447,8 +457,44 @@ class ScanService:
                     except Exception as exc:            # noqa: BLE001
                         self.log("Registri non inviati: %s" % r.spiega(exc))
                 stato["invio"] = (r.carica() or {}).get("stato", {}).get("invio")
-                self.remoto = stato
+            self.remoto = stato
             time.sleep(3600.0)
+
+    def _prepara_versione(self, controllo) -> None:
+        """Scarica in anticipo l'installer di una versione nuova: all'avvio
+        dopo si installa senza aspettare la rete. Mai a lavoro in corso."""
+        if not controllo or controllo.get("tipo") != "versione" or not controllo.get("disponibile"):
+            return
+        if self.job.running:
+            return
+        try:
+            import aggiornamenti
+            r = self._modulo_remoto()
+            rel = aggiornamenti.cerca(r.carica() or r.senza_collegamento())
+            if rel is not None:
+                aggiornamenti.scarica(rel, scrivi=_registro.info)
+        except Exception as exc:                        # noqa: BLE001
+            _registro.warning("installer della versione nuova non scaricato: %s", exc)
+
+    @staticmethod
+    def _modo_aggiornamenti() -> str:
+        try:
+            import aggiornamenti
+            return "automatico" if aggiornamenti.all_avvio() else "chiedi"
+        except ImportError:
+            return "automatico"
+
+    def modo_aggiornamenti(self, modo: str) -> str:
+        """"automatico": la versione nuova si installa da sola all'avvio del
+        programma; "chiedi": solo col tasto."""
+        if modo not in ("automatico", "chiedi"):
+            raise ValueError("modo sconosciuto: %s" % modo)
+        import aggiornamenti
+        aggiornamenti.scrivi_stato(modo=modo)
+        self.remoto = dict(self.remoto, modo=modo)
+        self.log("Aggiornamenti: %s." % ("si installano da soli all'avvio" if modo == "automatico"
+                                          else "si installano solo col tasto"))
+        return modo
 
     def remoto_invia(self, motivo: str = "") -> str:
         r = self._modulo_remoto()
@@ -495,17 +541,19 @@ class ScanService:
         if self.job.running:
             raise ScannerError("c'e' un lavoro in corso: aggiornare a lavoro finito")
         r = self._modulo_remoto()
-        cfg = r.carica() if r else None
-        if cfg is None:
-            raise ScannerError("collegamento remoto non configurato")
+        if r is None:
+            raise ScannerError("remoto.py non trovato: reinstallare")
+        cfg = r.carica() or r.senza_collegamento()  # senza token: solo le versioni pubblicate
         try:
-            sha = r.installa(cfg, scrivi=self.log)
+            fatto = r.installa(cfg, scrivi=self.log)
         except Exception as exc:                        # noqa: BLE001
             raise ScannerError("aggiornamento non installato: %s" % r.spiega(exc))
+        # versione X.Y.Z dall'installer, o sha del ramo
+        breve = fatto if "." in fatto else fatto[:7]
         self.log("Aggiornamento %s installato: vale dal prossimo avvio di "
-                 "MASTERFLEX (riavviare il PC o chiudere e riaprire)." % sha[:7])
-        self.remoto = dict(self.remoto, installato=sha[:7])
-        return sha[:7]
+                 "MASTERFLEX (Riavvia, o riavviare il PC)." % breve)
+        self.remoto = dict(self.remoto, installato=breve)
+        return breve
 
     # ------------------------------------------------------------------
 

@@ -1,5 +1,7 @@
 #!/bin/sh
-# Prepara l'installer per la macchina, dal commit corrente.
+# Prepara lo zip di installazione (INSTALLA.bat), dal commit corrente.
+# Dal 26/12/2026 c'e' l'installer vero, strumenti/installer/costruisci.sh:
+# lo zip resta per chi lo preferisce, con lo stesso contenuto.
 #
 #   sh strumenti/aggiornamento/prepara.sh [cartella-di-uscita] [--leggero]
 #
@@ -63,22 +65,8 @@ rm -rf "$TMP/$NOME/strumenti"
 } > "$TMP/$NOME/VERSIONE.txt"
 
 if [ -z "$LEGGERO" ]; then
-    # manutenzione.py offline riempie pacchetti/ (Python con l'impronta, le
-    # wheel con pip download per win32): partendo dalla cache scarica solo
-    # quello che manca
-    CACHE="$OUT/cache-pacchetti"
-    mkdir -p "$CACHE" "$TMP/off"
-    cp -r "$TMP/$NOME/software" "$TMP/off/sw"
-    rm -rf "$TMP/off/sw/pacchetti"
-    cp -r "$CACHE" "$TMP/off/sw/pacchetti"
-    if ! python3 -I "$TMP/off/sw/manutenzione.py" offline >"$TMP/off/log" 2>&1; then
-        cat "$TMP/off/log" >&2
-        echo "Pacchetti non preparati: senza, l'installer non va su una macchina pulita senza internet." >&2
-        exit 1
-    fi
-    cp "$TMP/off/sw/pacchetti/"* "$CACHE/"
-    mkdir -p "$TMP/$NOME/pacchetti"
-    cp "$TMP/off/sw/pacchetti/"* "$TMP/$NOME/pacchetti/"
+    sh strumenti/installer/pacchetti.sh "$OUT/cache-pacchetti" \
+        "$TMP/$NOME/software/requirements.txt" "$TMP/$NOME/pacchetti" >/dev/null
 fi
 
 (cd "$TMP" && zip -q -r -X "$OUT/$NOME.zip" "$NOME")

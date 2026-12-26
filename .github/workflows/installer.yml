@@ -1,0 +1,77 @@
+# Installer dalle versioni: un tag vX.Y.Z costruisce
+# Masterflex-Setup-X.Y.Z.exe e SHA256SUMS.txt e li allega a una release
+# BOZZA. Le macchine non vedono le bozze (aggiornamenti.py le salta): la
+# versione arriva alla riserva solo quando qualcuno preme "Publish release"
+# su GitHub, dopo averla guardata.
+#
+# A mano (Actions, "Run workflow") costruisce l'installer e lo lascia fra
+# gli artefatti del lavoro, senza release: per provarlo.
+
+name: installer
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      versione:
+        description: "Versione X.Y.Z per la prova"
+        required: true
+        default: "0.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Strumenti
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nsis gcc-mingw-w64-i686
+
+      - name: Versione
+        id: v
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="${{ inputs.versione }}"; fi
+          echo "versione=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Masterflex.exe compila dal sorgente
+        # l'exe che va nell'installer e' quello committato in software/;
+        # qui si controlla solo che il sorgente compili ancora
+        # (la compilazione e' riproducibile: se l'exe esce diverso, di solito
+        # ci si e' scordati di ricompilarlo dopo una modifica a masterflex.c)
+        run: |
+          cp software/Masterflex.exe /tmp/committato.exe
+          sh strumenti/finestra/costruisci.sh
+          cmp -s /tmp/committato.exe software/Masterflex.exe || \
+            echo "::warning::software/Masterflex.exe non corrisponde a masterflex.c compilato qui: ricompilarlo e committarlo"
+          cp /tmp/committato.exe software/Masterflex.exe
+
+      - name: Installer
+        run: sh strumenti/installer/costruisci.sh "${{ steps.v.outputs.versione }}" dist
+
+      - name: Release bozza
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.v.outputs.versione }}"
+          git log -1 --format='%s%n%n%b' > note.txt
+          printf '\nInstaller: Masterflex-Setup-%s.exe (Windows 7 SP1 a 32 bit). Impronte in SHA256SUMS.txt.\n' "$V" >> note.txt
+          gh release create "$GITHUB_REF_NAME" --draft --title "Masterflex D1008 $V" \
+            --notes-file note.txt "dist/Masterflex-Setup-$V.exe" dist/SHA256SUMS.txt
+
+      - name: Artefatto (prova a mano)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Masterflex-Setup-${{ steps.v.outputs.versione }}
+          path: |
+            dist/Masterflex-Setup-*.exe
+            dist/SHA256SUMS.txt

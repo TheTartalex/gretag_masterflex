@@ -51,6 +51,9 @@ software/log/
 # collegamento remoto: il token di GitHub e la versione installata
 software/remoto.json
 software/versione.json
+# aggiornamenti dalle versioni pubblicate: modo, versione fallita
+software/aggiornamenti.json
+software/*.vecchio
 software/impostazioni.json
 software/lut/
 software/modo-avvio.txt

@@ -32,6 +32,11 @@ possano leggere, e che gli aggiornamenti arrivino da soli.
 
 ## Conseguenze
 
+> Dal 26/12/2026 ([decisione 0013](0013-installer-e-versioni.md)) gli
+> aggiornamenti arrivano prima di tutto dalle versioni pubblicate
+> (release con l'installer); il ramo `main` resta il ripiego per le
+> macchine con il collegamento configurato, finché release non ce ne sono.
+
 - Un push sbagliato su `main` arriva alla riserva al prossimo avvio. Il
   backup del codice in `software/backup/codice-<data>` resta la strada per
   tornare indietro.

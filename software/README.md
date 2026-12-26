@@ -19,8 +19,10 @@ run.py                interfaccia web (python run.py --controllo = diagnosi ambi
 selftest.py           collaudo della catena di elaborazione su scanner simulato
 collaudo_auto.py      collaudi automatici: senza pellicola, con pellicola, IR, DX
 collaudo_scanner.py   misure usate dai collaudi, e prove manuali da riga di comando
-remoto.py             collegamento remoto: registri senza dati dei clienti, aggiornamenti da main
-riavvia.py            riavvio di interfaccia e agente con la versione installata
+Masterflex.exe        la finestra al posto della console (sorgente in strumenti/finestra/)
+aggiornamenti.py      versioni pubblicate: controllo, impronta, installer senza finestre
+remoto.py             collegamento remoto: registri senza dati dei clienti, aggiornamenti (versioni, o main)
+riavvia.py            riavvio di interfaccia e agente con la versione installata; --ferma per chiuderli
 elaboratore.py        elaboratore di rete (altri PC, Docker su Unraid)
 grezzo_in_tiff.py     un grezzo in TIFF, per guardarlo fuori dal programma
 controllo_grezzi.py   colonne del sensore e fuoco dai grezzi gia' salvati (voce 4 -> 6)

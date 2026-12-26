@@ -3,8 +3,20 @@
 ## Rami
 
 - `main` contiene solo codice pronto per la macchina e documentazione
-  rivista. **Quello che va su `main` arriva alla macchina di riserva al suo
-  prossimo avvio** (collegamento remoto, [decisione 0010](documentazione/decisioni/0010-collegamento-remoto.md)).
+  rivista. **Finché non c'è una release pubblicata, quello che va su `main`
+  arriva alla macchina di riserva al suo prossimo avvio** (collegamento
+  remoto, [decisione 0010](documentazione/decisioni/0010-collegamento-remoto.md)).
+  Dalla prima release alle macchine arrivano solo le versioni pubblicate
+  ([decisione 0013](documentazione/decisioni/0013-installer-e-versioni.md)).
+
+## Versioni
+
+- Una versione è un tag `vX.Y.Z` su `main`. Il workflow `installer.yml` ne
+  fa l'installer e una release **bozza**; le macchine la vedono solo quando
+  la si pubblica su GitHub. Pubblicare chiede l'ok di Alessandro.
+- `Masterflex.exe` si committa compilato: dopo ogni modifica di
+  `strumenti/finestra/masterflex.c`, `sh strumenti/finestra/costruisci.sh`
+  e commit dell'exe (il workflow avvisa se non corrisponde).
 - Il lavoro si fa su un ramo (`driver/...`, `filmscan/...`, `doc/...`, o
   quello assegnato alla sessione di Claude) e entra in `main` quando è
   provato.
@@ -53,7 +65,7 @@ mette l'etichetta.
   `ektest` e delle diagnosi: si allegano alla sessione o a un problema, non
   si committano.
 - Fotografie, grezzi, database degli ordini: dati dei clienti.
-- Le wheel di `pacchetti/`: le scarica `strumenti/aggiornamento/prepara.sh`.
+- Le wheel di `pacchetti/`: le scarica `strumenti/installer/pacchetti.sh`.
 
 ## Problemi e richieste
 

@@ -1,0 +1,28 @@
+// Risorse di Masterflex.exe: icona, manifesto (controlli di Windows 7,
+// nessuna richiesta di amministratore), versione.
+#include <windows.h>
+1 ICON "masterflex.ico"
+1 RT_MANIFEST "masterflex.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041004B0"
+    BEGIN
+      VALUE "FileDescription", "Masterflex D1008"
+      VALUE "ProductName", "Masterflex D1008"
+      VALUE "OriginalFilename", "Masterflex.exe"
+      VALUE "FileVersion", "1.0"
+      VALUE "ProductVersion", "1.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0410, 1200
+  END
+END
